@@ -17,7 +17,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install libraries
-        run: pip install pandas numpy scikit-learn matplotlib joblib kaggle
+        run: pip install pandas numpy scikit-learn matplotlib joblib six kaggle
 
       - name: Record machine details (for the Implementation section)
         run: |
@@ -41,7 +41,7 @@ jobs:
           if [ -n "$K_TOKEN" ]; then export KAGGLE_API_TOKEN="$K_TOKEN"; fi
           if [ -n "$K_USER" ]; then export KAGGLE_USERNAME="$K_USER"; fi
           if [ -n "$K_KEY" ]; then export KAGGLE_KEY="$K_KEY"; fi
-          pip install --upgrade kaggle
+          pip install --upgrade kaggle six
           kaggle datasets download -d ${{ vars.KAGGLE_DATASET || 'taruntiwarihp/phishing-site-urls' }} --unzip -p data
           ls -la data
 
