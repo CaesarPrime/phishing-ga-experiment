@@ -1,0 +1,56 @@
+name: Run phishing GA experiment
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install libraries
+        run: pip install pandas numpy scikit-learn matplotlib joblib kaggle
+
+      - name: Record machine details (for the Implementation section)
+        run: |
+          mkdir -p results
+          {
+            echo "Python: $(python --version)"
+            echo "scikit-learn: $(python -c 'import sklearn; print(sklearn.__version__)')"
+            echo "CPU cores: $(nproc)"
+            echo "CPU model: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
+            echo "RAM: $(free -h | awk '/Mem:/ {print $2}')"
+            echo "Operating system: $(lsb_release -ds)"
+          } | tee results/machine_details.txt
+
+      - name: Download dataset from Kaggle
+        env:
+          K_USER: ${{ secrets.KAGGLE_USERNAME }}
+          K_KEY: ${{ secrets.KAGGLE_KEY }}
+          K_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          # Works with either kind of Kaggle token
+          if [ -n "$K_TOKEN" ]; then export KAGGLE_API_TOKEN="$K_TOKEN"; fi
+          if [ -n "$K_USER" ]; then export KAGGLE_USERNAME="$K_USER"; fi
+          if [ -n "$K_KEY" ]; then export KAGGLE_KEY="$K_KEY"; fi
+          pip install --upgrade kaggle
+          kaggle datasets download -d ${{ vars.KAGGLE_DATASET || 'taruntiwarihp/phishing-site-urls' }} --unzip -p data
+          ls -la data
+
+      - name: Run the experiment
+        run: python run_phishing_ga_experiment.py "$(find data -name '*.csv' | head -n 1)"
+
+      - name: Save results for download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiment-results
+          path: results/
